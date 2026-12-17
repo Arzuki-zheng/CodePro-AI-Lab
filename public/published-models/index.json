@@ -1,0 +1,51 @@
+{
+  "models": {
+    "maze": {
+      "kind": "audio",
+      "labels": [
+        "Background Noise",
+        "alhohamora",
+        "lumos",
+        "revelio"
+      ],
+      "modelName": "TMv2",
+      "publishedAt": "2026-12-17T16:35:12.483Z"
+    },
+    "parking": {
+      "kind": "image",
+      "labels": [
+        "teacher",
+        "mom",
+        "friend",
+        "dad",
+        "old car",
+        "noise"
+      ],
+      "modelName": "tm-my-image-model",
+      "publishedAt": "2026-12-17T16:35:12.488Z"
+    },
+    "lighting": {
+      "kind": "image",
+      "labels": [
+        "玩電腦",
+        "睡覺",
+        "看書",
+        "蛤?"
+      ],
+      "modelName": "tm-my-image-model",
+      "publishedAt": "2026-12-17T16:35:12.492Z"
+    },
+    "coin": {
+      "kind": "image",
+      "labels": [
+        "50 塊",
+        "10 塊",
+        "5 塊",
+        "1 塊",
+        "雜訊"
+      ],
+      "modelName": "tm-my-image-model",
+      "publishedAt": "2026-12-17T16:35:12.496Z"
+    }
+  }
+}
