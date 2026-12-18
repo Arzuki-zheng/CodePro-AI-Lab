@@ -66,6 +66,8 @@ export interface ProjectConfig {
   }
   /** 預設的模型網址（可留空；老師可在網站上另外設定並存在本機瀏覽器） */
   defaultModelUrl?: string
+  /** 這個專題可用的內建辨識器（不需訓練） */
+  builtinRecognizer?: { id: import('./ai').BuiltinRecognizerId; title: string; description: string }
   /** 公開簡報檔名，位於 public/presentations/ */
   presentationFile: string
   studentGuide: string

@@ -13,11 +13,14 @@ import type { StableResult } from '@/utils/stableDetector'
 import DemoShell from '@/components/DemoShell.vue'
 import ThresholdControl from '@/components/ThresholdControl.vue'
 import AppIcon from '@/components/AppIcon.vue'
+import PlateOcrPanel from '@/components/PlateOcrPanel.vue'
+import { PLATE_UNKNOWN } from '@/ai/builtin/plateText'
 import { PlateGateController, parseGate, type GateStatus, type PlateDecision } from './logic'
 import { createParkingVirtualDevice } from './virtualDevice'
 
 const props = defineProps<{ project: ProjectConfig }>()
 const runner = useAIRunner(props.project)
+const builtinOcr = computed(() => runner.slot.source?.type === 'builtin' && runner.slot.source.name === 'plate-ocr')
 const mapping = useClassMapping(props.project)
 const { send, onMessage, linkAvailable } = useSerial()
 
@@ -31,7 +34,9 @@ const enabled = ref(true)
 const backgroundClasses = computed(() => mapping.mapping.value.background ?? [])
 const plates = computed(() => mapping.labels.value.filter((l) => !backgroundClasses.value.includes(l)))
 const isBackground = (c: string) => backgroundClasses.value.includes(c)
-const isAllowed = (c: string) => allowed.value.includes(c)
+// 「未登記車牌」永遠拒絕，不能加入允許名單
+const allowablePlates = computed(() => plates.value.filter((p) => p !== PLATE_UNKNOWN))
+const isAllowed = (c: string) => c !== PLATE_UNKNOWN && allowed.value.includes(c)
 
 const controller = new PlateGateController({
   threshold: runner.settings.threshold,
@@ -226,16 +231,18 @@ function toggleAllowed(p: string) {
           </tbody>
         </table>
       </div>
-      <p class="small muted">本專題為「固定車牌影像分類」，只認得訓練過的車牌；讀取車牌文字的 OCR 是未來可擴充的功能。</p>
+      <p v-if="builtinOcr" class="small muted">目前使用內建車牌 OCR（Tesseract.js 預訓練模型）讀出車牌文字，再和登記的車牌比對。</p>
+      <p v-else class="small muted">目前使用學生訓練的「固定車牌影像分類」模型，只認得訓練過的車牌；可在「模型測試」改用內建車牌 OCR。</p>
     </div>
 
     <template #settings>
-      <div class="field">
+      <PlateOcrPanel v-if="builtinOcr" :project="project" compact />
+      <div v-else class="field">
         <span class="field-label">允許通行的車牌類別</span>
-        <label v-for="p in plates" :key="p" class="check small">
+        <label v-for="p in allowablePlates" :key="p" class="check small">
           <input type="checkbox" :checked="allowed.includes(p)" @change="toggleAllowed(p)" />{{ p }}
         </label>
-        <p v-if="plates.length === 0" class="small muted">載入模型後會列出車牌類別。</p>
+        <p v-if="allowablePlates.length === 0" class="small muted">載入模型後會列出車牌類別。</p>
         <p v-else-if="allowed.length === 0" class="small" style="color: var(--warn)">尚未勾選任何允許車牌：所有車牌都會被拒絕。</p>
       </div>
       <ThresholdControl v-model="holdMs" label="辨識穩定時間" :min="300" :max="4000" :step="100" unit="ms" />

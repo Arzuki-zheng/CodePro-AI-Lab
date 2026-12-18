@@ -116,7 +116,10 @@ watch(
   background: radial-gradient(circle at 50% 40%, #1a1440, #07060f 75%);
 }
 
+/* 絕對定位：canvas 的像素尺寸不會撐大所在的欄位 */
 .viz-canvas {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   display: block;

@@ -167,6 +167,11 @@ async function connectSerial() {
   grid-template-columns: minmax(240px, 320px) minmax(0, 1fr) minmax(300px, 380px);
 }
 
+/* 格線子元素預設 min-width:auto，內容（canvas、select）會撐破欄寬 */
+.demo-grid > * {
+  min-width: 0;
+}
+
 .demo-main {
   min-height: 520px;
   overflow: hidden;

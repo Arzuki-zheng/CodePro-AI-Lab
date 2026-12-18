@@ -4,6 +4,7 @@ import type { ProjectConfig } from '@/types/project'
 import { AI_KIND_LABEL } from '@/types/ai'
 import {
   fetchPublishedModels,
+  loadBuiltinModel,
   loadModelFromFiles,
   loadModelFromLocalDev,
   loadModelFromUrl,
@@ -38,6 +39,7 @@ const sourceText = computed(() => {
   if (s.type === 'url') return `網址：${s.url}`
   if (s.type === 'local-dev') return `本機資料夾：local-models/${s.path}`
   if (s.type === 'published') return '網站公開模型（自動載入）'
+  if (s.type === 'builtin') return '內建預訓練辨識器（不需訓練）'
   return `本機檔案：${s.names.join('、')}`
 })
 
@@ -48,6 +50,15 @@ const relevantLocal = computed(() =>
 )
 
 const published = ref<PublishedModelInfo | null>(null)
+const builtin = computed(() => props.project.builtinRecognizer ?? null)
+const builtinActive = computed(() => slot.source?.type === 'builtin')
+
+function useBuiltin() {
+  if (!builtin.value) return
+  // OCR 需要看到正向的文字，關閉鏡像
+  if (builtin.value.id === 'plate-ocr') settings.mirror = false
+  void loadBuiltinModel(props.project.id, builtin.value.id)
+}
 
 onMounted(async () => {
   const index = await fetchPublishedModels()
@@ -118,6 +129,25 @@ async function loadUrl() {
       <div v-if="slot.labels.length" class="labels">
         <span class="small muted">模型類別（依 metadata，未修改）：</span>
         <span v-for="l in slot.labels" :key="l" class="chip">{{ l }}</span>
+      </div>
+
+      <!-- 內建預訓練辨識器 -->
+      <div v-if="builtin" class="builtin" :class="{ active: builtinActive }" data-testid="builtin-recognizer">
+        <div class="b-text">
+          <b>{{ builtin.title }}</b>
+          <span class="small muted">{{ builtin.description }}</span>
+        </div>
+        <button
+          v-if="!builtinActive"
+          class="btn primary sm"
+          type="button"
+          data-testid="load-builtin"
+          :disabled="slot.status === 'loading'"
+          @click="useBuiltin"
+        >
+          <AppIcon name="cpu" :size="14" />使用內建辨識
+        </button>
+        <span v-else class="chip ok">使用中</span>
       </div>
 
       <!-- 網站公開模型 -->
@@ -227,6 +257,27 @@ async function loadUrl() {
   flex-wrap: wrap;
   gap: 6px;
   align-items: center;
+}
+
+.builtin {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1.5px solid var(--accent-soft);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.builtin.active {
+  border-color: var(--ok);
+}
+
+.b-text {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
 }
 
 .drop {

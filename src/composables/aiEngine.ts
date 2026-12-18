@@ -1,5 +1,5 @@
 import { ref, shallowRef, type Ref, type ShallowRef } from 'vue'
-import type { ClassScore, PredictionFrame, PredictionSource, PoseKeypoint } from '@/types/ai'
+import type { ClassScore, FrameOverlay, PredictionFrame, PredictionSource, PoseKeypoint } from '@/types/ai'
 import { topOf } from '@/utils/stableDetector'
 
 /** 三種 AI composable 共用的介面 */
@@ -31,7 +31,7 @@ export function makeFrame(
   scores: ClassScore[],
   source: PredictionSource,
   inferenceMs: number,
-  extra: { keypoints?: PoseKeypoint[]; sourceSize?: { width: number; height: number } } = {},
+  extra: { keypoints?: PoseKeypoint[]; sourceSize?: { width: number; height: number }; overlay?: FrameOverlay } = {},
 ): PredictionFrame {
   return { scores, top: topOf(scores), source, timestamp: Date.now(), inferenceMs, ...extra }
 }

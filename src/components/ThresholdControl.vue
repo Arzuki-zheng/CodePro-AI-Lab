@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const model = defineModel<number>({ required: true })
-withDefaults(defineProps<{ label?: string; min?: number; max?: number; step?: number; unit?: 'percent' | 'seconds' | 'ms'; hint?: string }>(), {
+withDefaults(defineProps<{ label?: string; min?: number; max?: number; step?: number; unit?: 'percent' | 'seconds' | 'ms' | 'none'; hint?: string }>(), {
   label: '辨識信心門檻',
   min: 0.5,
   max: 0.99,
@@ -17,7 +17,8 @@ withDefaults(defineProps<{ label?: string; min?: number; max?: number; step?: nu
       <span class="tc-val tabular">
         <template v-if="unit === 'percent'">{{ Math.round(model * 100) }}%</template>
         <template v-else-if="unit === 'seconds'">{{ model }} 秒</template>
-        <template v-else>{{ model }} ms</template>
+        <template v-else-if="unit === 'ms'">{{ model }} ms</template>
+        <template v-else>{{ model }}</template>
       </span>
     </div>
     <input v-model.number="model" type="range" :min="min" :max="max" :step="step" :aria-label="label" />

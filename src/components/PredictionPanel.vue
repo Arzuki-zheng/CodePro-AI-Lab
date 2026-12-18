@@ -76,8 +76,9 @@ const isSim = computed(() => props.frame?.source === 'simulation')
 
     <footer v-if="showFooter" class="pred-foot small muted tabular">
       <span>門檻 {{ percent(threshold, 0) }}</span>
-      <span v-if="running && !isSim">更新 {{ rate.toFixed(1) }} 次/秒</span>
-      <span v-if="running && !isSim && inferenceMs > 0">推論 {{ inferenceMs.toFixed(0) }} ms</span>
+      <!-- 一律顯示，避免啟動辨識時頁尾換行造成版面跳動 -->
+      <span>更新 {{ running && !isSim ? rate.toFixed(1) : '—' }} 次/秒</span>
+      <span>推論 {{ running && !isSim && inferenceMs > 0 ? inferenceMs.toFixed(0) : '—' }} ms</span>
       <span class="spacer" />
       <span title="信心分數是模型對這一次輸入的判斷機率，不代表模型的整體準確率">※ 信心分數 ≠ 準確率</span>
     </footer>
@@ -102,6 +103,10 @@ const isSim = computed(() => props.frame?.source === 'simulation')
 }
 
 .pred-top {
+  /* 固定高度：啟動辨識、出現角色名稱時不會把下方長條往下推 */
+  min-height: 122px;
+  display: grid;
+  align-content: center;
   border-radius: var(--radius);
   padding: 12px 14px;
   background: var(--surface-2);
@@ -130,7 +135,9 @@ const isSim = computed(() => props.frame?.source === 'simulation')
   font-size: 1.6rem;
   font-weight: 800;
   line-height: 1.25;
-  word-break: break-word;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .confident .pt-name {
@@ -233,6 +240,10 @@ const isSim = computed(() => props.frame?.source === 'simulation')
 /* 成果展示模式：放大 */
 .pred.large .pt-name {
   font-size: 2.4rem;
+}
+
+.pred.large .pred-top {
+  min-height: 150px;
 }
 
 .pred.large .bar-meta {

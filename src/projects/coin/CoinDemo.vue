@@ -12,11 +12,13 @@ import type { StableResult } from '@/utils/stableDetector'
 import DemoShell from '@/components/DemoShell.vue'
 import ThresholdControl from '@/components/ThresholdControl.vue'
 import AppIcon from '@/components/AppIcon.vue'
+import CoinVisionPanel from '@/components/CoinVisionPanel.vue'
 import { CoinSession, DENOMS, ROLE_TO_DENOM } from './logic'
 import { createCoinVirtualDevice } from './virtualDevice'
 
 const props = defineProps<{ project: ProjectConfig }>()
 const runner = useAIRunner(props.project)
+const builtinCoin = computed(() => runner.slot.source?.type === 'builtin' && runner.slot.source.name === 'coin-vision')
 const mapping = useClassMapping(props.project)
 const { send, onMessage, linkAvailable } = useSerial()
 
@@ -166,6 +168,7 @@ const candidateDenom = computed(() => {
     </div>
 
     <template #settings>
+      <CoinVisionPanel v-if="builtinCoin" compact />
       <ThresholdControl v-model="holdMs" label="辨識穩定時間" :min="300" :max="3000" :step="100" unit="ms" />
       <ThresholdControl v-model="timeoutSec" label="投幣等待時間（逾時取消）" :min="5" :max="60" :step="1" unit="seconds" />
       <ThresholdControl v-model="rearmMs" label="下一枚硬幣前需移開" :min="200" :max="3000" :step="100" unit="ms" hint="避免同一枚硬幣還在鏡頭前時被重複辨識。" />

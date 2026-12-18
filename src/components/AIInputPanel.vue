@@ -72,18 +72,24 @@ onMounted(() => {
 </template>
 
 <style scoped>
+/* 欄寬由外層決定：裝置名稱很長時不可撐破版面 */
 .ai-input {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+  min-width: 0;
 }
 
 .ai-controls {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 
 .dev-select {
-  flex: 1;
+  flex: 1 1 0;
+  width: 0;
   min-width: 0;
+  text-overflow: ellipsis;
 }
 </style>

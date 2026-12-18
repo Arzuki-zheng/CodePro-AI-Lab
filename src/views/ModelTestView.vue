@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { watch } from 'vue'
+import { computed, watch } from 'vue'
 import type { ProjectConfig } from '@/types/project'
 import { autoLoadPublishedModel } from '@/stores/models'
 import { useAIRunner } from '@/composables/useAIRunner'
@@ -11,12 +11,15 @@ import AIInputPanel from '@/components/AIInputPanel.vue'
 import PredictionPanel from '@/components/PredictionPanel.vue'
 import ThresholdControl from '@/components/ThresholdControl.vue'
 import SimulationPanel from '@/components/SimulationPanel.vue'
+import PlateOcrPanel from '@/components/PlateOcrPanel.vue'
+import CoinVisionPanel from '@/components/CoinVisionPanel.vue'
 
 const props = defineProps<{ project: ProjectConfig }>()
 const runner = useAIRunner(props.project)
 const mapping = useClassMapping(props.project)
 // 網站有公開模型時自動載入（使用者手動卸載後不再自動載入）
 watch(() => props.project.id, (id) => void autoLoadPublishedModel(id), { immediate: true })
+const builtin = computed(() => (runner.slot.source?.type === 'builtin' ? runner.slot.source.name : null))
 </script>
 
 <template>
@@ -33,6 +36,8 @@ watch(() => props.project.id, (id) => void autoLoadPublishedModel(id), { immedia
         </header>
         <div class="panel-body"><AIInputPanel :runner="runner" /></div>
       </section>
+      <PlateOcrPanel v-if="builtin === 'plate-ocr'" :project="project" />
+      <CoinVisionPanel v-if="builtin === 'coin-vision'" />
     </div>
     <div class="col">
       <section class="panel">
@@ -65,11 +70,13 @@ watch(() => props.project.id, (id) => void autoLoadPublishedModel(id), { immedia
 .col {
   display: grid;
   gap: 16px;
+  /* 避免攝影機、麥克風畫面或長類別名稱撐破欄寬 */
+  min-width: 0;
 }
 
 @media (max-width: 1200px) {
   .model-test {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
   .col:first-child {

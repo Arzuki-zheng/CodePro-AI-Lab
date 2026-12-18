@@ -11,16 +11,28 @@
 import type { CustomMobileNet } from '@teachablemachine/image'
 import type { CustomPoseNet } from '@teachablemachine/pose'
 import type { SpeechCommandRecognizer } from '@tensorflow-models/speech-commands'
-import type { AIKind } from '@/types/ai'
+import type { AIKind, BuiltinRecognizerId, FrameOverlay } from '@/types/ai'
 import { AI_KIND_SHORT } from '@/types/ai'
 import { loadTf } from './runtime'
 import { detectKind, labelsOf, normalizeModelBaseUrl, ModelFileError, type ModelFileSet } from './modelFiles'
+
+/**
+ * 影像辨識器的共同介面：Teachable Machine 的 CustomMobileNet，
+ * 或內建的車牌 OCR、硬幣尺寸辨識都符合這個介面。
+ */
+export interface ImagePredictor {
+  predict(input: HTMLVideoElement, flipped?: boolean): Promise<{ className: string; probability: number }[]>
+  /** 最近一次預測的畫面標示（內建辨識器使用） */
+  lastOverlay?: FrameOverlay
+}
 
 export interface ImageModelHandle {
   kind: 'image'
   labels: string[]
   modelName: string
-  model: CustomMobileNet
+  model: ImagePredictor
+  /** 內建辨識器的代號；Teachable Machine 模型為 undefined */
+  builtin?: BuiltinRecognizerId
   dispose(): void
 }
 

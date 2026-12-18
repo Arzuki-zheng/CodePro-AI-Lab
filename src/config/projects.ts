@@ -96,7 +96,7 @@ export const PROJECTS: ProjectConfig[] = [
     accent: '#2f80ed',
     accentContrast: '#ffffff',
     roles: [
-      { key: 'background', label: '無車／背景', expected: ['Background', '背景', '無車', '空白', 'None', 'Nothing', 'Noise', '雜訊', '噪音'], multiple: true, optional: true, description: '沒有車牌時的畫面，不會觸發閘門' },
+      { key: 'background', label: '無車／背景', expected: ['Background', '背景', '無車', '空白', 'None', 'Nothing', 'Noise', '雜訊', '噪音', '無車牌'], multiple: true, optional: true, description: '沒有車牌時的畫面，不會觸發閘門' },
     ],
     intro: {
       motivation:
@@ -110,7 +110,7 @@ export const PROJECTS: ProjectConfig[] = [
       aiPrinciple: [
         '攝影機畫面會被裁切成 224×224 的正方形影像，送進 MobileNet 擷取影像特徵。',
         'Teachable Machine 在 MobileNet 後面加上一層小型分類器，學會分辨每一張車牌的樣子。',
-        '本專題是「整張車牌影像分類」，只能認得訓練過的車牌，並不是讀出車牌文字的 OCR。',
+        '學生模型是「整張車牌影像分類」，只能認得訓練過的車牌；網站另外提供內建車牌 OCR（Tesseract.js 預訓練模型），可直接讀出車牌文字。',
         '同一個類別需要連續一段時間維持高信心分數，網站才會做出開門或拒絕的決定。',
       ],
       architecture: [
@@ -138,7 +138,7 @@ export const PROJECTS: ProjectConfig[] = [
         web: ['車牌影像分類', '辨識穩定時間與冷卻時間', '允許通行名單', '通行紀錄', '閘門狀態顯示（以 micro:bit 回報為準）'],
         microbit: ['收到 ALLOW 時亮綠燈並開門', '收到 DENY 時亮紅燈並發出警示音', '開門一段時間後自動關門', '回報 GATE:OPEN / GATE:CLOSED', '收到指令後回傳 ACK'],
       },
-      notes: ['OCR（讀出車牌上的文字）是未來可以擴充的方向，本專題目前使用固定車牌的影像分類。'],
+      notes: ['兩種辨識方式可在「模型測試」切換：學生訓練的影像分類模型，或內建車牌 OCR（輸入車牌號碼即可，不需拍照訓練；第一次使用需要網路下載 OCR 模型）。'],
     },
     serial: {
       toMicrobit: [
@@ -154,6 +154,11 @@ export const PROJECTS: ProjectConfig[] = [
         { command: 'ACK:指令', description: '已收到指令', example: 'ACK:ALLOW' },
       ],
       quickCommands: ['ALLOW', 'DENY', 'OPEN', 'CLOSE', 'RESET'],
+    },
+    builtinRecognizer: {
+      id: 'plate-ocr',
+      title: '內建車牌 OCR（預訓練，不需訓練）',
+      description: '使用 Tesseract.js 預訓練模型讀出車牌文字，再和登記的車牌號碼比對。只需輸入車牌號碼，不需要拍照訓練。第一次使用需要網路下載約 4 MB 的 OCR 模型。',
     },
     presentationFile: 'parking.pdf',
     studentGuide: 'docs/student-guides/02-parking.md',
@@ -305,6 +310,11 @@ export const PROJECTS: ProjectConfig[] = [
         { command: 'ACK:指令', description: '已收到指令', example: 'ACK:COIN:5' },
       ],
       quickCommands: ['COIN:1', 'COIN:5', 'COIN:10', 'COIN:50', 'COIN:CANCEL', 'RESET'],
+    },
+    builtinRecognizer: {
+      id: 'coin-vision',
+      title: '內建硬幣尺寸＋顏色辨識（不需訓練）',
+      description: '攝影機固定高度往下拍，依硬幣直徑（1 元 20 mm、5 元 22 mm、10 元 26 mm、50 元 28 mm）與顏色判斷面額。放一枚硬幣校正一次即可使用。',
     },
     presentationFile: 'coin.pdf',
     studentGuide: 'docs/student-guides/04-coin.md',

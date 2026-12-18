@@ -1,5 +1,6 @@
 import { computed, reactive, watch } from 'vue'
 import type { ProjectId } from '@/types/project'
+import type { BuiltinRecognizerId } from '@/types/ai'
 import type { ClassMapping } from '@/utils/classMapping'
 import { loadJSON, saveJSON } from '@/utils/storage'
 import { PROJECTS } from '@/config/projects'
@@ -10,6 +11,8 @@ import { PROJECTS } from '@/config/projects'
 export interface ProjectSettings {
   /** 老師設定的模型網址（例如 Teachable Machine 分享連結） */
   modelUrl: string
+  /** 使用內建辨識器（車牌 OCR、硬幣尺寸）；空字串代表使用 Teachable Machine 模型 */
+  recognizer: '' | BuiltinRecognizerId
   /** 辨識信心門檻 0~1 */
   threshold: number
   /** 類別角色對應（key: 角色，value: 模型類別名稱） */
@@ -28,6 +31,7 @@ const defaults = (id: ProjectId): ProjectSettings => {
   const p = PROJECTS.find((x) => x.id === id)
   return {
     modelUrl: p?.defaultModelUrl ?? '',
+    recognizer: '',
     threshold: 0.8,
     mapping: {},
     mappingLabels: [],

@@ -290,6 +290,41 @@ test('模擬模式：魔法迷宮移動與 Lumos 咒語', async ({ page }) => {
   await expect(page.getByText(/Lumos！下一步往/)).toBeVisible()
 })
 
+test('魔法迷宮：開始前完全遮住迷宮，遮擋範圍可以設定', async ({ page }) => {
+  await page.goto('./#/p/maze/demo')
+  await expect(page.getByTestId('maze-cover')).toBeVisible()
+  const cells = page.locator('svg .cell')
+  const hidden = page.locator('svg .cell.v0')
+  await page.getByTestId('maze-vision').selectOption('1')
+  await page.getByTestId('game-start').first().click()
+  await expect(page.getByTestId('maze-cover')).toBeHidden()
+  const total = await cells.count()
+  // 視野 1 格：只看得到周圍幾格
+  expect(total - (await hidden.count())).toBeLessThanOrEqual(9)
+  // 不遮擋：全部格子都看得到
+  await page.getByTestId('maze-vision').selectOption('-1')
+  await expect(hidden).toHaveCount(0)
+})
+
+test('內建硬幣辨識：不需模型即可載入，出現校正面板，可切回學生模型', async ({ page }) => {
+  await page.goto('./#/p/coin/model')
+  await page.getByTestId('load-builtin').click()
+  await expect(page.getByTestId('coin-vision-panel')).toBeVisible()
+  await expect(page.getByText('內建預訓練辨識器（不需訓練）')).toBeVisible()
+  await expect(page.locator('.labels .chip')).toHaveText(['1 元', '5 元', '10 元', '50 元', '背景／空白'])
+  await page.getByTestId('ai-start').first().click()
+  await expect(page.locator('[data-testid=coin-vision-panel] .measure')).not.toContainText('等待攝影機畫面', { timeout: 10000 })
+  await page.getByTestId('ai-stop').first().click()
+  // 實際 DEMO 沿用同一個辨識器，設定區出現校正面板
+  await page.goto('./#/p/coin/demo')
+  await expect(page.getByTestId('coin-vision-panel')).toBeVisible()
+  // 卸載後回到一般模型載入
+  await page.goto('./#/p/coin/model')
+  await page.getByRole('button', { name: '卸載' }).click()
+  await expect(page.getByTestId('coin-vision-panel')).toHaveCount(0)
+  await expect(page.getByTestId('load-builtin')).toBeVisible()
+})
+
 test('PDF 簡報：空白狀態 → 選擇本機 PDF → 方向鍵換頁', async ({ page }) => {
   await page.goto('./#/p/dance/slides')
   await expect(page.getByText('這個專題的簡報尚未提供')).toBeVisible()

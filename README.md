@@ -10,6 +10,8 @@
 | 04 | AI 智慧硬幣計數存錢筒 | 影像分類 | 紅外線感測器 |
 | 05 | AI 體感姿態辨識跳舞機 | 姿勢（PoseNet） | 自製鋁箔踏板、LED、蜂鳴器 |
 
+02 車牌與 04 硬幣另外提供**內建預訓練辨識器**（車牌 OCR、硬幣尺寸＋顏色），學生不用自己拍照訓練也能展示；01 迷宮可設定遮擋範圍，展示時不會先看到迷宮。
+
 每個專題都有四個分頁：**專題介紹**、**模型測試**、**實際 DEMO**、**PPT 展示**，另外還有可收合的 **Serial Terminal**。
 
 ## 環境需求
@@ -42,7 +44,7 @@ npm run dev
 
 ## 技術與版本
 
-Vue 3、TypeScript、Vite、Vue Router（Hash 模式）、TensorFlow.js 1.3.1、Teachable Machine Image 0.8.5 / Pose 0.8.6、Speech Commands 0.4.1、PDF.js、Web Serial API。
+Vue 3、TypeScript、Vite、Vue Router（Hash 模式）、TensorFlow.js 1.3.1、Teachable Machine Image 0.8.5 / Pose 0.8.6、Speech Commands 0.4.1、Tesseract.js 7（車牌 OCR，執行時從 jsDelivr 下載引擎與英文模型）、PDF.js、Web Serial API。
 
 TensorFlow.js 固定在 1.3.1，因為 Teachable Machine 函式庫要求完全相同的版本；`package.json` 的 `overrides` 確保整個專案只有一份 tfjs，避免版本衝突。
 

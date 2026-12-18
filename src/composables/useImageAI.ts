@@ -62,6 +62,7 @@ export function useImageAI(id: ProjectId, camera: CameraController, options: { m
             preds.map((p) => ({ className: String(p.className), probability: p.probability })),
             'model',
             dt,
+            { overlay: h.model.lastOverlay },
           )
         })
         .catch((err) => {

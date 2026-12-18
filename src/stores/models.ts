@@ -4,9 +4,10 @@
  * 推論迴圈、攝影機與麥克風則由各分頁自行啟動並在離開時釋放。
  */
 import { reactive } from 'vue'
-import type { AIKind, ModelSourceInfo, ModelStatus } from '@/types/ai'
+import type { AIKind, BuiltinRecognizerId, ModelSourceInfo, ModelStatus } from '@/types/ai'
 import type { ProjectId } from '@/types/project'
 import { getProject } from '@/config/projects'
+import { demoSetting, useProjectSettings } from '@/stores/projectSettings'
 import { errorMessage } from '@/utils/format'
 import type { ModelHandle } from '@/ai/loaders'
 import type { ModelFileSet } from '@/ai/modelFiles'
@@ -85,6 +86,8 @@ async function runLoad(id: ProjectId, source: ModelSourceInfo, loader: () => Pro
     slot.loadMs = Math.round(performance.now() - t0)
     slot.status = 'ready'
     slot.version++
+    // 記住使用者選的是內建辨識器還是 Teachable Machine 模型
+    useProjectSettings(id).recognizer = source.type === 'builtin' ? source.name : ''
     return true
   } catch (err) {
     if (pending.get(id) !== ticket) return false
@@ -160,13 +163,43 @@ export function loadPublishedModel(id: ProjectId): Promise<boolean> {
   })
 }
 
+// ── 內建辨識器（車牌 OCR、硬幣尺寸＋顏色）──
+
+/** 老師登記的車牌（車牌 OCR 使用） */
+export function registeredPlates(id: ProjectId): string[] {
+  return demoSetting<string[]>(useProjectSettings(id), 'ocrPlates', [])
+}
+
+export function loadBuiltinModel(id: ProjectId, name: BuiltinRecognizerId): Promise<boolean> {
+  autoLoadSuppressed.delete(id)
+  return runLoad(id, { type: 'builtin', name }, async () => {
+    if (name === 'plate-ocr') {
+      const { createPlateOcrHandle } = await import('@/ai/builtin/plateOcr')
+      return createPlateOcrHandle(() => registeredPlates(id))
+    }
+    const { createCoinVisionHandle } = await import('@/ai/builtin/coinVision')
+    return createCoinVisionHandle()
+  })
+}
+
+/** 登記車牌改變時更新類別清單（不重新載入、不中斷辨識） */
+export function refreshBuiltinLabels(id: ProjectId): void {
+  const handle = handles.get(id)
+  if (handle?.kind !== 'image' || handle.builtin !== 'plate-ocr') return
+  const labels = [...registeredPlates(id), ...handle.labels.slice(-2)]
+  handle.labels = labels
+  useModelSlot(id).labels = labels
+}
+
 /**
- * 進入「模型測試」或「實際 DEMO」時呼叫：若網站有這個專題的公開模型、
- * 目前沒有載入任何模型、使用者也沒有手動卸載過，就自動載入。
+ * 進入「模型測試」或「實際 DEMO」時呼叫：目前沒有載入任何模型、使用者也沒有手動卸載過時，
+ * 依上次的選擇載入內建辨識器，否則載入網站的公開模型（如果有）。
  */
 export async function autoLoadPublishedModel(id: ProjectId): Promise<boolean> {
   const slot = useModelSlot(id)
   if (slot.status !== 'empty' || autoLoadSuppressed.has(id)) return false
+  const builtin = useProjectSettings(id).recognizer
+  if (builtin && getProject(id)?.builtinRecognizer?.id === builtin) return loadBuiltinModel(id, builtin)
   const index = await fetchPublishedModels()
   const info = index[id]
   if (!info || info.kind !== slot.kind) return false
@@ -190,6 +223,7 @@ export function loadModelFromFiles(id: ProjectId, files: File[]): Promise<boolea
 export function unloadModel(id: ProjectId): void {
   const slot = useModelSlot(id)
   autoLoadSuppressed.add(id)
+  useProjectSettings(id).recognizer = ''
   pending.set(id, (pending.get(id) ?? 0) + 1)
   disposeQuietly(handles.get(id))
   handles.delete(id)

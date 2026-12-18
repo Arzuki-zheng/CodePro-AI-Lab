@@ -27,6 +27,10 @@ const cooldownSec = useDemoSetting(runner.settings, 'cooldownSec', 2)
 const muteMs = useDemoSetting(runner.settings, 'muteMs', 1500)
 const moveIntervalMs = useDemoSetting(runner.settings, 'moveIntervalMs', 150)
 const lumosSec = useDemoSetting(runner.settings, 'lumosSec', 4)
+// 遮擋設定：玩家能看到多少迷宮（-1 代表不遮擋，僅供測試）
+const visionRadius = useDemoSetting(runner.settings, 'visionRadius', 1)
+const lumosRadius = useDemoSetting(runner.settings, 'lumosRadius', 2)
+const rememberPath = useDemoSetting(runner.settings, 'rememberPath', true)
 const teacherMode = ref(false)
 
 // ───── 遊戲狀態 ─────
@@ -182,14 +186,14 @@ const visibility = computed(() => {
   const g = game.value
   const m = g.maze
   const vis = new Array<number>(m.width * m.height).fill(0) // 0 看不見、1 記憶、2 看得見
-  for (const i of g.visited) vis[i] = 1
-  const radius = lumosActive.value ? 2 : 1
+  if (teacherMode.value || visionRadius.value < 0) return vis.fill(2)
+  if (rememberPath.value) for (const i of g.visited) vis[i] = 1
+  const radius = lumosActive.value ? Math.max(visionRadius.value, lumosRadius.value) : visionRadius.value
   for (let y = 0; y < m.height; y++) {
     for (let x = 0; x < m.width; x++) {
       if (Math.abs(x - g.pos.x) + Math.abs(y - g.pos.y) <= radius) vis[idx(m, x, y)] = 2
     }
   }
-  if (teacherMode.value) vis.fill(2)
   return vis
 })
 
@@ -325,12 +329,12 @@ const show = computed(() => appState.displayMode === 'show')
           </g>
         </svg>
 
-        <div v-if="game.phase === 'ready'" class="overlay">
+        <div v-if="game.phase === 'ready'" class="overlay cover" data-testid="maze-cover">
           <h2>魔法迷宮</h2>
           <p>傾斜 micro:bit 移動，念出 <b>Lumos</b> 照亮道路、<b>Revelio</b> 啟動雷達。</p>
           <button class="btn primary lg" type="button" @click="startGame"><AppIcon name="play" />開始遊戲</button>
         </div>
-        <div v-else-if="game.phase === 'paused'" class="overlay">
+        <div v-else-if="game.phase === 'paused'" class="overlay cover">
           <h2>已暫停</h2>
           <button class="btn primary lg" type="button" @click="startGame"><AppIcon name="play" />繼續</button>
         </div>
@@ -363,6 +367,27 @@ const show = computed(() => appState.displayMode === 'show')
       <ThresholdControl v-model="muteMs" label="蜂鳴器後暫停辨識" :min="0" :max="4000" :step="100" unit="ms" hint="送出 COLLISION / LUMOS / RADAR / WIN 後暫停咒語辨識，避免蜂鳴器聲音觸發咒語。" />
       <ThresholdControl v-model="moveIntervalMs" label="移動最短間隔" :min="0" :max="800" :step="10" unit="ms" />
       <ThresholdControl v-model="lumosSec" label="Lumos 照明時間" :min="1" :max="10" :step="1" unit="seconds" />
+      <fieldset class="field cover-settings">
+        <legend class="field-label">遮擋設定（玩家能看到多少迷宮）</legend>
+        <label class="field-label small" for="maze-vision">平時視野</label>
+        <select id="maze-vision" v-model.number="visionRadius" class="select" data-testid="maze-vision">
+          <option :value="0">完全遮蔽：只看得到自己所在的格子</option>
+          <option :value="1">旁邊一格（預設）</option>
+          <option :value="2">旁邊兩格</option>
+          <option :value="3">旁邊三格</option>
+          <option :value="-1">不遮擋：顯示整個迷宮（僅供測試）</option>
+        </select>
+        <label class="field-label small" for="maze-lumos-radius">Lumos 照明範圍</label>
+        <select id="maze-lumos-radius" v-model.number="lumosRadius" class="select">
+          <option :value="0">不照亮，只顯示方向箭頭</option>
+          <option :value="1">一格</option>
+          <option :value="2">兩格（預設）</option>
+          <option :value="3">三格</option>
+          <option :value="4">四格</option>
+        </select>
+        <label class="check small"><input v-model="rememberPath" type="checkbox" data-testid="maze-remember" />顯示走過的路（關閉後走過的地方會再變黑）</label>
+        <p class="small muted">遊戲開始前與暫停時，迷宮會完全遮住。「老師觀察模式」會顯示整個迷宮與最短路徑，展示時請勿讓玩家看到。</p>
+      </fieldset>
     </template>
 
     <template #device>
@@ -540,6 +565,25 @@ const show = computed(() => appState.displayMode === 'show')
   background: rgb(8 6 20 / 72%);
   backdrop-filter: blur(2px);
   padding: 24px;
+}
+
+/* 開始前與暫停時完全遮住迷宮，避免玩家先看到路線 */
+.overlay.cover {
+  background: #08061a;
+  backdrop-filter: none;
+}
+
+.cover-settings {
+  display: grid;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  margin: 0;
+}
+
+.cover-settings legend {
+  padding: 0 4px;
 }
 
 .overlay h2 {
